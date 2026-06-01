@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: freshgo-app
+  labels:
+    app: freshgo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: freshgo-app
+  template:
+    metadata:
+      labels:
+        app: freshgo-app
+    spec:
+      # Reference the secret for ECR authentication
+      imagePullSecrets:
+        - name: ecr-secret
+      
+      containers:
+        - name: freshgo
+          # Replace PLACEHOLDER_ECR_URI with your AWS ECR registry URI
+          # Example: 123456789012.dkr.ecr.us-east-1.amazonaws.com
+          image: PLACEHOLDER_ECR_URI/freshgo:latest
+          imagePullPolicy: Always
+          
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          
+          # Environment variables - update with your actual values
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: NEXT_TELEMETRY_DISABLED
+              value: "1"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: freshgo-secrets
+                  key: database-url
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: freshgo-secrets
+                  key: nextauth-secret
+            - name: NEXTAUTH_URL
+              valueFrom:
+                secretKeyRef:
+                  name: freshgo-secrets
+                  key: nextauth-url
+          
+          # Liveness probe to check if container is healthy
+          # Kubernetes will restart the container if it fails
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          
+          # Readiness probe to check if container is ready to receive traffic
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+          
+          # Resource limits and requests for proper scheduling
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
