@@ -26,9 +26,11 @@ build
 .env.local
 .env.*.local
 
-# Temporary files
+# Temporary files and outputs
 tmp_*.py
 *.tmp
+npm_install_output.txt
+lint_output.txt
 
 # Docker
 Dockerfile
